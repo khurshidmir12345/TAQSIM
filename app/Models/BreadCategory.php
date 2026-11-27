@@ -20,6 +20,7 @@ class BreadCategory extends Model
         'currency_id',
         'measurement_unit_id',
         'image_url',
+        'image_path',
         'sort_order',
         'is_active',
     ];

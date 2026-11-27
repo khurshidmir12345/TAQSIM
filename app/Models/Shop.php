@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Shop extends Model
 {
@@ -34,6 +35,10 @@ class Shop extends Model
         'inventory_started_at',
         'cash_track_returns',
         'cash_track_outlet_payments',
+        'image_path',
+        'rating_show_phone',
+        'rating_show_products',
+        'rating_show_location',
     ];
 
     protected function casts(): array
@@ -43,6 +48,9 @@ class Shop extends Model
             'cash_track_production' => 'boolean',
             'production_without_recipe' => 'boolean',
             'inventory_started_at' => 'datetime',
+            'rating_show_phone' => 'boolean',
+            'rating_show_products' => 'boolean',
+            'rating_show_location' => 'boolean',
             'cash_track_returns' => 'boolean',
             'cash_track_outlet_payments' => 'boolean',
             'latitude'  => 'float',
@@ -113,6 +121,16 @@ class Shop extends Model
     public function productions(): HasMany
     {
         return $this->hasMany(Production::class);
+    }
+
+    public function ratingPoints(): HasMany
+    {
+        return $this->hasMany(RatingPoint::class);
+    }
+
+    public function imageUrl(): ?string
+    {
+        return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;
     }
 
     public function ingredientMovements(): HasMany

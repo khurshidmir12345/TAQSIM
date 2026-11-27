@@ -21,6 +21,7 @@ class Ingredient extends Model
         'is_flour',
         'price_per_unit',
         'currency_id',
+        'image_path',
         'sort_order',
         'is_active',
         'stock_quantity',

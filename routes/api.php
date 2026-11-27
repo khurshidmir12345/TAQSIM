@@ -18,6 +18,8 @@ use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\GoogleAuthController;
 use App\Http\Controllers\Api\V1\IngredientController;
 use App\Http\Controllers\Api\V1\InventoryController;
+use App\Http\Controllers\Api\V1\CatalogImageController;
+use App\Http\Controllers\Api\V1\RatingController;
 use App\Http\Controllers\Api\V1\MeasurementUnitController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OnboardingController;
@@ -127,6 +129,26 @@ Route::prefix('v1')->group(function () {
         Route::prefix('shops/{shop}')->group(function () {
             Route::apiResource('bread-categories', BreadCategoryController::class)
                 ->middleware('shop.perm:manage_products');
+            Route::middleware('shop.perm:manage_products')->group(function () {
+                Route::post('bread-categories/{breadCategory}/image', [CatalogImageController::class, 'uploadProduct']);
+                Route::delete('bread-categories/{breadCategory}/image', [CatalogImageController::class, 'deleteProduct']);
+            });
+            Route::middleware('shop.perm:manage_recipes')->group(function () {
+                Route::post('ingredients/{ingredient}/image', [CatalogImageController::class, 'uploadIngredient']);
+                Route::delete('ingredients/{ingredient}/image', [CatalogImageController::class, 'deleteIngredient']);
+            });
+            // ── Biznes reytingi ──────────────────────────────────────
+            Route::post('image', [RatingController::class, 'uploadShopImage']);
+            Route::delete('image', [RatingController::class, 'deleteShopImage']);
+            Route::prefix('rating')->group(function () {
+                Route::get('/', [RatingController::class, 'index']);
+                Route::get('history', [RatingController::class, 'history']);
+                Route::get('unseen', [RatingController::class, 'unseen']);
+                Route::post('seen', [RatingController::class, 'markSeen']);
+                Route::get('settings', [RatingController::class, 'settings']);
+                Route::put('settings', [RatingController::class, 'updateSettings']);
+                Route::get('businesses/{target}', [RatingController::class, 'business']);
+            });
             Route::apiResource('ingredients', IngredientController::class)
                 ->middleware('shop.perm:manage_recipes');
             Route::apiResource('recipes', RecipeController::class)

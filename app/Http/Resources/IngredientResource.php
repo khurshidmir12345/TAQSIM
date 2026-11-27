@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use BackedEnum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class IngredientResource extends JsonResource
 {
@@ -25,6 +26,7 @@ class IngredientResource extends JsonResource
                 ? new MeasurementUnitResource($this->measurementUnit)
                 : null,
             'is_flour' => $this->is_flour,
+            'image_url' => $this->image_path ? Storage::disk('public')->url($this->image_path) : null,
             'price_per_unit' => $this->price_per_unit,
             'currency_id' => $this->currency_id,
             'currency' => $this->currency

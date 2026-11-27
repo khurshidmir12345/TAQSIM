@@ -42,6 +42,7 @@ class ShopResource extends JsonResource
             // «Mahsulot chiqdi»da retseptsiz mahsulotlar ham ko'rinsinmi.
             'production_without_recipe' => (bool) $this->production_without_recipe,
             'inventory_started_at' => $this->inventory_started_at,
+            'image_url'        => $this->imageUrl(),
             'created_at'       => $this->created_at,
         ];
     }

@@ -9,8 +9,18 @@ enum RatingPointType: string
     case Production = 'production';
     case Setup = 'setup';
 
+    /**
+     * Standart qiymatlar shu yerda ham turadi: deploy paytida eski config
+     * keshi `rating.php` ni bilmasa ham ball to'g'ri beriladi.
+     */
     public function points(): int
     {
-        return (int) config('rating.points.' . $this->value, 0);
+        $default = match ($this) {
+            self::Premium => 30,
+            self::Production => 1,
+            self::Setup => 3,
+        };
+
+        return (int) config('rating.points.' . $this->value, $default);
     }
 }

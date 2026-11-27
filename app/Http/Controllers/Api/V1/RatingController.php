@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\RatingPointType;
 use App\Enums\ShopUserType;
 use App\Http\Controllers\Controller;
 use App\Models\RatingPoint;
@@ -47,7 +48,8 @@ class RatingController extends Controller
                 'points' => $s->points,
                 'is_me' => $s->id === $shop->id,
             ])->values(),
-            'rules' => config('rating.points'),
+            'rules' => collect(RatingPointType::cases())
+                ->mapWithKeys(fn (RatingPointType $t) => [$t->value => $t->points()]),
         ]);
     }
 

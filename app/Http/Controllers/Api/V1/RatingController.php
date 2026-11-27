@@ -77,7 +77,8 @@ class RatingController extends Controller
         ];
 
         if ($target->rating_show_phone) {
-            $data['phone'] = $target->phone ?: $target->owner()?->phone;
+            // Egasining SMS bilan tasdiqlangan raqami.
+            $data['phone'] = $target->owner()?->phone ?: $target->phone;
         }
 
         if ($target->rating_show_location && $target->latitude && $target->longitude) {
@@ -114,6 +115,12 @@ class RatingController extends Controller
         return $this->success([
             'items' => collect($page->items())->map(fn (RatingPoint $p) => $this->point($p))->values(),
             'total' => $this->rating->totalFor($shop),
+            // Turlar bo'yicha jami: {"production": 25, "setup": 3, ...}
+            'breakdown' => $shop->ratingPoints()
+                ->selectRaw('type, SUM(points) as total')
+                ->groupBy('type')
+                ->pluck('total', 'type')
+                ->map(fn ($v) => (int) $v),
             'has_more' => $page->hasMorePages(),
         ]);
     }
@@ -166,7 +173,6 @@ class RatingController extends Controller
             'show_phone' => ['sometimes', 'boolean'],
             'show_products' => ['sometimes', 'boolean'],
             'show_location' => ['sometimes', 'boolean'],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:32'],
             'latitude' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
             'address' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -176,11 +182,16 @@ class RatingController extends Controller
             'show_phone' => 'rating_show_phone',
             'show_products' => 'rating_show_products',
             'show_location' => 'rating_show_location',
-            'phone' => 'phone',
             'latitude' => 'latitude',
             'longitude' => 'longitude',
             'address' => 'address',
         ];
+        // Telefon — egasining tasdiqlangan raqami. Email/Google bilan kirgan
+        // egada raqam bo'lmasa, avval profilga ulashi kerak.
+        if (! empty($data['show_phone']) && empty($shop->owner()?->phone)) {
+            abort(422, __('api.rating.phone_required'));
+        }
+
         $update = [];
         foreach ($map as $in => $column) {
             if (array_key_exists($in, $data)) {
@@ -228,8 +239,7 @@ class RatingController extends Controller
             'show_phone' => (bool) $shop->rating_show_phone,
             'show_products' => (bool) $shop->rating_show_products,
             'show_location' => (bool) $shop->rating_show_location,
-            'phone' => $shop->phone,
-            'owner_phone' => $shop->owner()?->phone,
+            'phone' => $shop->owner()?->phone,
             'image_url' => $shop->imageUrl(),
             'location' => $shop->latitude && $shop->longitude ? [
                 'latitude' => (float) $shop->latitude,

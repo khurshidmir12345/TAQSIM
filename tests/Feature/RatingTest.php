@@ -122,9 +122,9 @@ class RatingTest extends TestCase
         [$a, $shopA] = $this->business('Oltin non', premium: true);
         [$b, $shopB] = $this->business('Bepul non');
 
+        $a->forceFill(['phone' => '+998901112233'])->save();
         $this->actingAs($a)->putJson("/api/v1/shops/{$shopA->id}/rating/settings", [
             'show_products' => true,
-            'phone' => '+998901112233',
         ])->assertOk();
 
         $res = $this->actingAs($b)->getJson("/api/v1/shops/{$shopB->id}/rating/businesses/{$shopA->id}")->assertOk();
@@ -145,6 +145,27 @@ class RatingTest extends TestCase
 
         // Premium bo'lmagan biznesni boshqalar ocholmaydi.
         $this->actingAs($a)->getJson("/api/v1/shops/{$shopA->id}/rating/businesses/{$shopB->id}")->assertNotFound();
+    }
+
+    public function test_phone_requires_linked_owner_phone_and_breakdown_is_returned(): void
+    {
+        [$owner, $shop, $product] = $this->business('Email non');
+        // Google/email bilan kirgan — raqam yo'q.
+        $owner->forceFill(['phone' => null])->save();
+
+        $this->actingAs($owner)->putJson("/api/v1/shops/{$shop->id}/rating/settings", ['show_phone' => true])
+            ->assertStatus(422);
+        $this->assertFalse($shop->refresh()->rating_show_phone);
+
+        $owner->forceFill(['phone' => '+998901234567'])->save();
+        $this->putJson("/api/v1/shops/{$shop->id}/rating/settings", ['show_phone' => true])
+            ->assertOk()
+            ->assertJsonPath('data.settings.phone', '+998901234567');
+
+        $this->produce($owner, $shop, $product);
+        $this->getJson("/api/v1/shops/{$shop->id}/rating/history")
+            ->assertOk()
+            ->assertJsonPath('data.breakdown.production', 1);
     }
 
     public function test_only_owner_changes_settings_and_shop_image(): void

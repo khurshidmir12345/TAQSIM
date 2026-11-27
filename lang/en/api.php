@@ -77,6 +77,10 @@ return [
         'item_has_returns' => 'This product has a return recorded — it can\'t be removed from the batch. Delete the return first.',
     ],
 
+    'rating' => [
+        'phone_required' => 'To show your phone in the rating, first link a phone number in your profile.',
+    ],
+
     'inventory' => [
         'consumption_locked' => 'This usage comes from a production entry — edit that entry instead.',
     ],

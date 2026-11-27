@@ -79,6 +79,10 @@ return [
         'item_has_returns' => 'Bu mahsulotga vozvrat yozilgan — uni partiyadan olib tashlab bo‘lmaydi. Avval vozvratni o‘chiring.',
     ],
 
+    'rating' => [
+        'phone_required' => 'Reytingda telefon ko‘rinishi uchun avval profilingizga telefon raqam ulang.',
+    ],
+
     'inventory' => [
         'consumption_locked' => 'Sarf mahsulot chiqimidan kelgan — uni chiqimni tahrirlab o‘zgartiring.',
     ],

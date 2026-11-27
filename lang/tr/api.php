@@ -74,6 +74,10 @@ return [
         'item_has_returns' => 'Bu ürün için iade kaydı var — partiden çıkarılamaz. Önce iadeyi silin.',
     ],
 
+    'rating' => [
+        'phone_required' => 'Sıralamada telefonun görünmesi için önce profilinize telefon numarası ekleyin.',
+    ],
+
     'inventory' => [
         'consumption_locked' => 'Bu tüketim bir üretim kaydından geliyor — o kaydı düzenleyin.',
     ],

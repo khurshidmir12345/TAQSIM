@@ -205,6 +205,15 @@ class RecipeController extends BaseShopController
             ->get();
 
         foreach ($trashed as $old) {
+            // Ishlab chiqarish tarixida ishlatilgan retseptni o'chirib bo'lmaydi
+            // (productions.recipe_id FK). Uni mahsulotdan ajratamiz — unique
+            // (shop_id, bread_category_id) bo'shaydi, tarix esa saqlanib qoladi.
+            if (DB::table('productions')->where('recipe_id', $old->id)->exists()) {
+                $old->forceFill(['bread_category_id' => null])->saveQuietly();
+
+                continue;
+            }
+
             $old->recipeIngredients()->delete();
             $old->forceDelete();
         }

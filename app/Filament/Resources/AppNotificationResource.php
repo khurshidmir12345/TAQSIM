@@ -62,6 +62,8 @@ class AppNotificationResource extends Resource
                         NotificationCategory::OrderReminder => 'Zakaz',
                         NotificationCategory::EmployeeAdded => 'Xodim',
                         NotificationCategory::System => 'Tizim',
+                        NotificationCategory::LowStock => 'Xom ashyo kam',
+                        default => $state->value,
                     })
                     ->color(fn (NotificationCategory $state): string => match ($state) {
                         NotificationCategory::Admin => 'warning',
@@ -95,6 +97,7 @@ class AppNotificationResource extends Resource
                         NotificationCategory::OrderReminder->value => 'Zakaz',
                         NotificationCategory::EmployeeAdded->value => 'Xodim',
                         NotificationCategory::System->value => 'Tizim',
+                        NotificationCategory::LowStock->value => 'Xom ashyo kam',
                     ]),
 
                 Tables\Filters\TernaryFilter::make('read_at')

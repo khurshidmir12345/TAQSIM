@@ -57,6 +57,49 @@ class TelegramBotService
      *
      * @return int|null guruhdagi yangi xabar ID'si; admin unga reply qiladi
      */
+    /**
+     * Oddiy video yuboradi. `$video` — Telegram file_id (tez, qayta yuklanmaydi)
+     * yoki serverdagi fayl yo'li (bir marta yuklanadi, ≤ 50 MB).
+     *
+     * @param  array<string, int>  $meta  width, height, duration
+     * @return string|null Telegram file_id — keyingi yuborishlar uchun
+     */
+    public function sendVideo(string $token, int $chatId, string $video, ?string $caption = null, array $meta = []): ?string
+    {
+        $payload = array_filter([
+            'chat_id' => $chatId,
+            'caption' => $caption,
+            'parse_mode' => $caption !== null ? 'HTML' : null,
+            'supports_streaming' => 'true',
+            ...$meta,
+        ], fn ($v) => $v !== null);
+
+        $isFile = is_file($video);
+        $request = $isFile
+            // Fayl yuklash 5 soniyaga sig'maydi.
+            ? Http::timeout(150)->connectTimeout(self::CONNECT_TIMEOUT)
+                ->attach('video', fopen($video, 'r'), basename($video))
+            : $this->http();
+
+        if (! $isFile) {
+            $payload['video'] = $video;
+        }
+
+        $response = $request->post(self::API_BASE.$token.'/sendVideo', $payload);
+
+        if (! $response->successful()) {
+            Log::warning('Telegram sendVideo failed', [
+                'chat_id' => $chatId,
+                'upload' => $isFile,
+                'response' => $response->body(),
+            ]);
+
+            return null;
+        }
+
+        return $response->json('result.video.file_id');
+    }
+
     public function forwardMessage(string $token, int $toChatId, int $fromChatId, int $messageId): ?int
     {
         $response = $this->http()->post(self::API_BASE.$token.'/forwardMessage', [

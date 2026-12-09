@@ -97,7 +97,13 @@ return [
 
     'verified_badge' => (bool) env('VERIFIED_BADGE_ENABLED', true),
 
-    // Telegram ulangan zahoti yuboriladigan video qo'llanma (kanaldagi post).
+    // Telegram ulangan zahoti yuboriladigan video qo'llanma.
+    // Video fayl git'da emas — serverga qo'lda qo'yiladi (≤ 50 MB). Fayl
+    // topilmasa yoki yuborilmasa, havolali matn ketadi.
+    'tutorial_video_path' => env('TUTORIAL_VIDEO_PATH', storage_path('app/tutorial/taqseem_darslik.mp4')),
+    'tutorial_video_width' => (int) env('TUTORIAL_VIDEO_WIDTH', 1080),
+    'tutorial_video_height' => (int) env('TUTORIAL_VIDEO_HEIGHT', 1920),
+    'tutorial_video_duration' => (int) env('TUTORIAL_VIDEO_DURATION', 263),
     'tutorial_video_url' => env('TUTORIAL_VIDEO_URL', 'https://t.me/taqseem_rasmiy/29'),
 
 ];

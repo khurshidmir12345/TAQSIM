@@ -89,7 +89,7 @@ class TelegramBotService
     public function copyMessage(
         string $token,
         int $toChatId,
-        int $fromChatId,
+        int|string $fromChatId,
         int $messageId,
         ?string $caption = null,
     ): bool {

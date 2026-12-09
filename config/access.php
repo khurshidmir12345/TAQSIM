@@ -98,6 +98,6 @@ return [
     'verified_badge' => (bool) env('VERIFIED_BADGE_ENABLED', true),
 
     // Telegram ulangan zahoti yuboriladigan video qo'llanma (kanaldagi post).
-    'tutorial_video_url' => env('TUTORIAL_VIDEO_URL', 'https://t.me/taqseem_rasmiy/23'),
+    'tutorial_video_url' => env('TUTORIAL_VIDEO_URL', 'https://t.me/taqseem_rasmiy/29'),
 
 ];

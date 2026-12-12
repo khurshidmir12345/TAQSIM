@@ -187,4 +187,63 @@ class TelegramConnectTest extends TestCase
 
         $this->assertNull($owner->fresh()->telegram_chat_id);
     }
+
+    public function test_soft_deleted_account_does_not_block_linking_and_webhook_never_500s(): void
+    {
+        Queue::fake([SendTelegramTutorial::class]);
+        $this->makeBot();
+
+        // Eski akkaunt shu Telegram bilan ulangan va admin paneldan o'chirilgan
+        // (soft delete). Model hodisasi Telegram ID'ni bo'shatishi kerak.
+        $old = User::create([
+            'name' => 'Old',
+            'phone' => '+998900000001',
+            'password' => 'secret123',
+            'is_accepted_policy' => true,
+            'telegram_chat_id' => self::CHAT_ID,
+        ]);
+        $old->delete();
+        $this->assertNull(User::withTrashed()->find($old->id)->telegram_chat_id);
+
+        // Hodisasiz (eski usulda) o'chirilgan bo'lsa ham — ulash yiqilmasin.
+        User::withTrashed()->whereKey($old->id)->update(['telegram_chat_id' => self::CHAT_ID]);
+
+        $user = $this->makeUser();
+        TelegramAuthSession::create([
+            'session_token' => 'connect-token-777',
+            'type' => 'connect',
+            'user_id' => $user->id,
+            'status' => 'pending',
+            'expires_at' => now()->addMinutes(10),
+        ]);
+
+        $this->mock(TelegramBotService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('sendMessage')->andReturn(true);
+        });
+
+        $this->postStart('connect-token-777')->assertOk();
+
+        $this->assertSame(self::CHAT_ID, $user->refresh()->telegram_chat_id);
+        $this->assertNull(User::withTrashed()->find($old->id)->telegram_chat_id);
+    }
+
+    public function test_webhook_returns_200_even_when_processing_throws(): void
+    {
+        $this->makeBot();
+        $user = $this->makeUser();
+        TelegramAuthSession::create([
+            'session_token' => 'connect-token-888',
+            'type' => 'connect',
+            'user_id' => $user->id,
+            'status' => 'pending',
+            'expires_at' => now()->addMinutes(10),
+        ]);
+
+        $this->mock(TelegramBotService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('sendMessage')->andThrow(new \RuntimeException('boom'));
+        });
+
+        // Telegram 200 olmasa shu xabarni qayta-qayta yuborib, botni to'sib qo'yadi.
+        $this->postStart('connect-token-888')->assertOk();
+    }
 }

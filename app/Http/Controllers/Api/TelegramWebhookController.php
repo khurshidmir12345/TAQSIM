@@ -44,10 +44,33 @@ class TelegramWebhookController extends Controller
         }
 
         if (isset($update['message'])) {
-            $this->processMessage($bot, $update['message']);
+            // Xato bo'lsa ham Telegram'ga 200 qaytaramiz: aks holda Telegram shu
+            // bitta xabarni qayta-qayta yuboradi va botning keyingi barcha
+            // xabarlari uning orqasida navbatda qolib, bot "o'lib" qoladi.
+            try {
+                $this->processMessage($bot, $update['message']);
+            } catch (\Throwable $e) {
+                report($e);
+                Log::error('[telegram-webhook] xabarni qayta ishlashda xato', [
+                    'bot' => $bot->type,
+                    'update_id' => $update['update_id'] ?? null,
+                    'chat_id' => $update['message']['chat']['id'] ?? null,
+                    'error' => $e->getMessage(),
+                ]);
+            }
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Bu Telegram ID'ni ushlab turgan o'chirilgan akkauntlardan bo'shatadi.
+     */
+    private function releaseFromTrashedUsers(int $chatId): void
+    {
+        User::onlyTrashed()
+            ->where('telegram_chat_id', $chatId)
+            ->update(['telegram_chat_id' => null, 'telegram_username' => null]);
     }
 
     private function processMessage(SystemBot $bot, array $message): void
@@ -175,6 +198,8 @@ class TelegramWebhookController extends Controller
             return;
         }
 
+        $this->releaseFromTrashedUsers($chatId);
+
         // Bu Telegram hisobi boshqa foydalanuvchiga bog'langan bo'lsa — rad etamiz.
         $conflict = User::where('telegram_chat_id', $chatId)
             ->where('id', '!=', $user->id)
@@ -274,6 +299,8 @@ class TelegramWebhookController extends Controller
                 return ['result' => 'no_session'];
             }
 
+            $this->releaseFromTrashedUsers($chatId);
+
             $user = User::where('phone', $phone)->first()
                 ?? User::where('telegram_chat_id', $chatId)->first();
 
@@ -291,10 +318,17 @@ class TelegramWebhookController extends Controller
                 ]);
                 app(RegistrationNotifier::class)->notifyRegistered($user, AuthProvider::Telegram);
             } else {
-                $user->update([
-                    'telegram_chat_id' => $chatId,
-                    'telegram_username' => $telegramUsername,
-                ]);
+                // Telegram boshqa faol akkauntga ulangan bo'lsa — uni tortib
+                // olmaymiz (unique buzilib yiqilardi); kirish baribir davom etadi.
+                $takenByOther = User::where('telegram_chat_id', $chatId)
+                    ->whereKeyNot($user->id)
+                    ->exists();
+                if (! $takenByOther) {
+                    $user->update([
+                        'telegram_chat_id' => $chatId,
+                        'telegram_username' => $telegramUsername,
+                    ]);
+                }
             }
 
             if ($user->isBlocked()) {

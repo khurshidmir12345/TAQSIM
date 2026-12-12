@@ -80,6 +80,15 @@ class User extends Authenticatable implements FilamentUser
                 $user->access_source ??= 'trial';
             }
         });
+
+        // O'chirilgan (soft-deleted) akkaunt Telegram ID'ni band qilib turmasin:
+        // `telegram_chat_id` unique — aks holda shu Telegram'ni yangi akkauntga
+        // ulash bazada yiqiladi (admin paneldan o'chirish shunday qilardi).
+        static::deleting(function (self $user): void {
+            if ($user->telegram_chat_id !== null || $user->telegram_username !== null) {
+                $user->forceFill(['telegram_chat_id' => null, 'telegram_username' => null])->saveQuietly();
+            }
+        });
     }
 
     /**
